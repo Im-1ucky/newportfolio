@@ -2,9 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "export",
-  basePath: "/portfolio",
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "/newportfolio",
   images: {
     unoptimized: true,
+  },
+  env: {
+    NEXT_PUBLIC_BUILD_ID: process.env.GITHUB_SHA || Date.now().toString(),
   },
   turbopack: {
     rules: {

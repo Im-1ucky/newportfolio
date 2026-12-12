@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(profile.portfolioUrl),
-  title: `${profile.shortName} | ${profile.role}`,
+  title: 'LUCKY | Portfolio',
   description: `${profile.name} — ${profile.education.degree} at ${profile.education.college}. ${profile.tagline}`,
   keywords: [
     profile.name,

@@ -1,11 +1,25 @@
 @import "tailwindcss";
 
+@import "tailwindcss";
+
 :root {
+    --bg-boot: #070907;
     --bg-primary: #1c1c1e;
     --bg-surface: #28282a;
     --text-primary: #f4f4f5;
     --text-muted: #a1a1aa;
     --accent-green: #22c55e;
+    --accent-bright: #4ade80;
+}
+
+@theme inline {
+    --color-bg-boot: var(--bg-boot);
+    --color-bg-primary: var(--bg-primary);
+    --color-bg-surface: var(--bg-surface);
+    --color-text-primary: var(--text-primary);
+    --color-text-muted: var(--text-muted);
+    --color-accent: var(--accent-green);
+    --color-accent-bright: var(--accent-bright);
 }
 
 html {
@@ -25,4 +39,21 @@ body {
     background: linear-gradient(rgba(18, 16, 16, 0) 50%,
             rgba(0, 0, 0, 0.35) 50%);
     background-size: 100% 4px;
+}
+
+@keyframes terminal-blink {
+
+    0%,
+    49% {
+        opacity: 1;
+    }
+
+    50%,
+    100% {
+        opacity: 0;
+    }
+}
+
+.animate-terminal-blink {
+    animation: terminal-blink 0.45s steps(1, end) infinite;
 }

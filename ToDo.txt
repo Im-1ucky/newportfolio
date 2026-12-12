@@ -1,0 +1,12 @@
+1. SEO
+2. Hero
+3. About me
+4. Skills
+5. Projects
+6. Experience
+7. Activities
+8. Contact me
+9. Navbar
+10. Light/Dark Mode String
+11. Resume/Cover letter
+12. Certificates
