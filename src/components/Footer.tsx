@@ -131,36 +131,35 @@ function AutoDinoCanvas() {
     if (!ctx) return;
 
     let animId = 0;
-    let isVisible = true;
-    let width = 0;
-    const height = 112;
+    let width =
+      canvas.parentElement?.getBoundingClientRect().width ||
+      document.documentElement.clientWidth ||
+      360;
+    const height = 92;
     const scale = 2;
     const groundY = 92;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = canvas.parentElement?.clientWidth || window.innerWidth;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
+      const nextWidth =
+        canvas.parentElement?.getBoundingClientRect().width ||
+        document.documentElement.clientWidth ||
+        window.innerWidth;
+      if (nextWidth > 0) width = nextWidth;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = '100%';
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
     };
 
     resize();
+    const resizeObserver = new ResizeObserver(() => resize());
+    if (canvas.parentElement) resizeObserver.observe(canvas.parentElement);
     window.addEventListener('resize', resize);
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        isVisible = entry.isIntersecting;
-      },
-      { threshold: 0.05 }
-    );
-    observer.observe(canvas);
-
-    // Game state (100% autonomous, theme-matched monochrome)
-    const dinoX = 64;
+    const getDinoX = () => (width < 500 ? 28 : 64);
     const dinoW = 20 * scale;
     const dinoH = 16 * scale;
     let dinoY = groundY - dinoH;
@@ -171,24 +170,18 @@ function AutoDinoCanvas() {
     let frameTick = 0;
 
     const obstacles: Obstacle[] = [
-      { x: Math.max(420, width * 0.55), width: 8 * scale, height: 12 * scale, type: 'small' },
+      { x: Math.min(width * 0.72, 280), width: 8 * scale, height: 12 * scale, type: 'small' },
     ];
 
-    const pebbles = Array.from({ length: 28 }, (_, i) => ({
-      x: i * 55,
-      w: (i % 3) + 2,
-      y: groundY + 4 + (i % 3) * 3,
-    }));
-
     const clouds = [
-      { x: 180, y: 20 },
-      { x: 480, y: 14 },
-      { x: 820, y: 24 },
-      { x: 1140, y: 16 },
+      { x: 140, y: 20 },
+      { x: 340, y: 14 },
+      { x: 640, y: 24 },
+      { x: 960, y: 16 },
     ];
 
     const spawnObstacle = (lastX: number): Obstacle => {
-      const gap = 240 + Math.random() * 180;
+      const gap = width < 500 ? 190 + Math.random() * 120 : 240 + Math.random() * 180;
       const isCluster = Math.random() >= 0.55;
       return isCluster
         ? { x: lastX + gap, width: 14 * scale, height: 12 * scale, type: 'cluster' }
@@ -196,15 +189,15 @@ function AutoDinoCanvas() {
     };
 
     const tick = () => {
-      if (isVisible) {
+      if (width > 0) {
         frameTick++;
+        const dinoX = getDinoX();
 
         const nextObs = obstacles.find((o) => o.x + o.width > dinoX + 4);
         if (nextObs && !isJumping) {
           const distToObs = nextObs.x - (dinoX + dinoW);
-          const triggerDist = 48;
-          if (distToObs > 0 && distToObs <= triggerDist) {
-            vy = -7.6;
+          if (distToObs > 0 && distToObs <= 26) {
+            vy = -6.5;
             isJumping = true;
           }
         }
@@ -230,10 +223,6 @@ function AutoDinoCanvas() {
           obstacles.push(spawnObstacle(Math.max(width, rightmostX)));
         }
 
-        for (const p of pebbles) {
-          p.x -= speed;
-          if (p.x < -10) p.x = width + Math.random() * 40;
-        }
         for (const c of clouds) {
           c.x -= speed * 0.22;
           if (c.x < -50) c.x = width + 60 + Math.random() * 120;
@@ -241,22 +230,14 @@ function AutoDinoCanvas() {
 
         ctx.clearRect(0, 0, width, height);
 
-        // Clouds (--bg-surface)
+        // Clouds
         ctx.fillStyle = '#28282a';
         for (const c of clouds) {
           ctx.fillRect(Math.round(c.x), c.y, 26, 4);
           ctx.fillRect(Math.round(c.x + 6), c.y - 3, 14, 3);
         }
 
-        // Ground horizon line & pebbles (--text-muted / --bg-surface)
-        ctx.fillStyle = '#52525b';
-        ctx.fillRect(0, groundY, width, 1);
-        ctx.fillStyle = '#28282a';
-        for (const p of pebbles) {
-          ctx.fillRect(Math.round(p.x), p.y, p.w, 1);
-        }
-
-        // Dino (--text-primary: #f4f4f5)
+        // Dino
         const dinoSprite = isJumping
           ? DINO_JUMP
           : Math.floor(frameTick / 8) % 2 === 0
@@ -264,7 +245,7 @@ function AutoDinoCanvas() {
             : DINO_RUN_2;
         drawSprite(ctx, dinoSprite, dinoX, dinoY, scale, '#f4f4f5');
 
-        // Cacti (--text-primary: #f4f4f5)
+        // Cacti
         for (const obs of obstacles) {
           const obsY = groundY - obs.height;
           const sprite = obs.type === 'cluster' ? CACTUS_CLUSTER : CACTUS_SMALL;
@@ -279,17 +260,17 @@ function AutoDinoCanvas() {
 
     return () => {
       cancelAnimationFrame(animId);
+      resizeObserver.disconnect();
       window.removeEventListener('resize', resize);
-      observer.disconnect();
     };
   }, []);
 
   return (
-    <div className="border-bg-surface bg-bg-boot relative w-full overflow-hidden border-b select-none">
+    <div className="border-bg-surface bg-bg-boot relative h-[92px] w-full overflow-hidden border-b select-none">
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="block h-28 w-full"
+        className="block h-[92px] w-full"
       />
     </div>
   );
@@ -310,7 +291,7 @@ export default function Footer({ onTriggerScreensaver }: FooterProps) {
       <AutoDinoCanvas />
 
       {/* Bottom Terminal Status Strip */}
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 text-[11px] sm:px-6 sm:text-xs">
+      <div className="flex w-full items-center justify-between gap-3 px-4 py-3 text-[11px] sm:px-6 sm:text-xs">
         <div className="flex items-center gap-3 whitespace-nowrap">
           <span className="text-text-primary hidden md:inline">lucky@dev:~$</span>
           <span className="hidden md:inline">exit 0</span>
@@ -329,12 +310,12 @@ export default function Footer({ onTriggerScreensaver }: FooterProps) {
             </button>
           )}
           <a
-            href="https://github.com/Im-1ucky"
+            href="/newportfolio/resume.pdf"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-text-primary transition-colors"
           >
-            GitHub
+            Resume
           </a>
           <a
             href="mailto:your-email@example.com"
@@ -343,12 +324,12 @@ export default function Footer({ onTriggerScreensaver }: FooterProps) {
             Mail
           </a>
           <a
-            href="/newportfolio/resume.pdf"
+            href="https://github.com/Im-1ucky"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-text-primary transition-colors"
           >
-            Resume
+            GitHub
           </a>
           <button
             type="button"

@@ -8,7 +8,7 @@ export default function HomePage() {
         [ MAIN VIEWPORT PLACEHOLDER ]
       </div>
 
-      <Footer />
+      {/*<Footer />*/}
     </main>
   );
 }
