@@ -6,7 +6,5 @@
 6. Experience
 7. Activities
 8. Contact me
-9. Navbar
-10. Light/Dark Mode String
-11. Resume/Cover letter
-12. Certificates
+9. Resume/Cover letter
+10. Certificates

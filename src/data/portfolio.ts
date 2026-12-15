@@ -51,6 +51,10 @@ export const profile = {
     college: 'G. Pulla Reddy Engineering College (GPREC)',
     graduation: '2027',
   },
+  terminal: {
+    user: 'lucky@dev',
+    path: '~/portfolio',
+  },
 };
 
 export const skillGroups: SkillGroup[] = [

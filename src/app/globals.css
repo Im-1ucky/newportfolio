@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@import "tailwindcss";
-
 :root {
     --bg-boot: #070907;
     --bg-primary: #1c1c1e;
@@ -10,6 +8,16 @@
     --text-muted: #a1a1aa;
     --accent-green: #22c55e;
     --accent-bright: #4ade80;
+}
+
+[data-theme="light"] {
+    --bg-boot: #f4f4f5;
+    --bg-primary: #fafafa;
+    --bg-surface: #e4e4e7;
+    --text-primary: #09090b;
+    --text-muted: #52525b;
+    --accent-green: #16a34a;
+    --accent-bright: #22c55e;
 }
 
 @theme inline {
@@ -32,6 +40,21 @@ body {
     background-color: var(--bg-primary);
     color: var(--text-primary);
     overflow-x: hidden;
+}
+
+/* Circular bulb spread transition */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+    z-index: 1;
+}
+
+::view-transition-new(root) {
+    z-index: 9999;
 }
 
 /* Subtle CRT scanline effect for the boot loader */
