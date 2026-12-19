@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { profile } from '@/data/portfolio';
-import LampCord from '@/components/loader/Navbar/LampCord';
-import KeySheetModal from '@/components/loader/Navbar/KeySheetModal';
+import LampCord from '@/components/Navbar/LampCord';
+import KeySheetModal from '@/components/Navbar/KeySheetModal';
 
 export interface NavSection {
   id: string;

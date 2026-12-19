@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 const COLORS = ['#22c55e', '#f4f4f5', '#38bdf8', '#f59e0b', '#a855f7'];
+const IDLE_TIMEOUT_MS = 30_000;
 
 function formatMMSS(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60)
@@ -12,13 +13,7 @@ function formatMMSS(totalSeconds: number): string {
   return `${mins}:${secs}`;
 }
 
-export default function IdleScreensaver({
-  forceOpen = false,
-  onClose,
-}: {
-  forceOpen?: boolean;
-  onClose?: () => void;
-}) {
+export default function IdleScreensaver() {
   const [isMobile, setIsMobile] = useState(true);
 
   useEffect(() => {
@@ -36,51 +31,39 @@ export default function IdleScreensaver({
 
   if (isMobile) return null;
 
-  return <DesktopIdleScreensaver forceOpen={forceOpen} onClose={onClose} />;
+  return <DesktopIdleScreensaver />;
 }
 
-function DesktopIdleScreensaver({
-  forceOpen = false,
-  onClose,
-}: {
-  forceOpen?: boolean;
-  onClose?: () => void;
-}) {
+function DesktopIdleScreensaver() {
   const [active, setActive] = useState(false);
   const [colorIdx, setColorIdx] = useState(0);
   const [wastedSeconds, setWastedSeconds] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
-
-  // Sync manual trigger from footer if used
-  useEffect(() => {
-    if (forceOpen) setActive(true);
-  }, [forceOpen]);
 
   // Idle timer (45 seconds of no interaction)
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout>;
 
     const resetIdle = () => {
-      if (active && !forceOpen) {
-        setActive(false);
-        setWastedSeconds(0);
-        onClose?.();
-      }
+      setActive((prev) => {
+        if (prev) setWastedSeconds(0);
+        return false;
+      });
       clearTimeout(timeout);
-      timeout = setTimeout(() => setActive(true), 45000);
+      timeout = setTimeout(() => setActive(true), IDLE_TIMEOUT_MS);
     };
 
-    const events = ['mousemove', 'keydown', 'scroll', 'touchstart', 'click'];
+    const events = ['keydown', 'scroll', 'touchstart', 'click'];
     events.forEach((ev) => window.addEventListener(ev, resetIdle, { passive: true }));
-    timeout = setTimeout(() => setActive(true), 45000);
+    timeout = setTimeout(() => setActive(true), IDLE_TIMEOUT_MS);
 
     return () => {
       clearTimeout(timeout);
       events.forEach((ev) => window.removeEventListener(ev, resetIdle));
     };
-  }, [active, forceOpen, onClose]);
+  }, []);
 
-  // Count seconds spent watching the idle screen (visible once >= 30s)
+  // Count seconds spent watching the idle screen
   useEffect(() => {
     if (!active) {
       setWastedSeconds(0);
@@ -146,7 +129,6 @@ function DesktopIdleScreensaver({
       onClick={() => {
         setActive(false);
         setWastedSeconds(0);
-        onClose?.();
       }}
       className="fixed inset-0 z-40 cursor-pointer bg-black/85 backdrop-blur-xs"
     >
@@ -161,7 +143,6 @@ function DesktopIdleScreensaver({
         <span className="mt-0.5 text-[11px] font-extrabold tracking-widest opacity-90 uppercase">
           IDLE_MODE | CLICK TO RESUME
         </span>
-        {/* Change this value for wasted seconds to appear earlier*/}
         {wastedSeconds >= 10 && (
           <span className="mt-1 text-[10px] font-bold tracking-wider opacity-85 uppercase">
             TIME WASTED WATCHING THIS: {formatMMSS(wastedSeconds)}

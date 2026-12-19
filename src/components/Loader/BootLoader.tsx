@@ -18,22 +18,12 @@ const BOOT_STEPS = [
   'System ready!',
 ];
 
-const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID || 'dev';
-const STORAGE_KEY = 'lucky_boot_build_id';
+const STORAGE_KEY = 'lucky_boot_seen';
 
 function shouldSkipBoot(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    if (localStorage.getItem(STORAGE_KEY) !== BUILD_ID) return false;
-
-    const scripts = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
-    const fetchedOverNetwork = scripts.some(
-      (r) =>
-        r.initiatorType === 'script' &&
-        r.name.includes('/_next/static/') &&
-        r.transferSize > 0
-    );
-    return !fetchedOverNetwork;
+    return sessionStorage.getItem(STORAGE_KEY) === '1';
   } catch {
     return false;
   }
@@ -164,7 +154,7 @@ export default function BootLoader() {
         timeoutId = setTimeout(stepBurst, nextDelay);
       } else {
         try {
-          localStorage.setItem(STORAGE_KEY, BUILD_ID);
+          sessionStorage.setItem(STORAGE_KEY, '1');
         } catch { }
         // Hold "System ready!" with blinking block cursor for 500ms before fading out
         setTimeout(() => setFade(true), 750);

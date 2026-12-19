@@ -1,9 +1,13 @@
+import BootLoader from '@/components/Loader/BootLoader';
+import IdleScreen from '@/components/Loader/IdleScreensaver';
+import Navbar from '@/components/Navbar/Navbar';
 import Footer from '@/components/Footer';
-import Navbar from '@/components/loader/Navbar/Navbar';
 
 export default function HomePage() {
   return (
     <>
+      {/*<BootLoader />*/}
+      {/*<IdleScreen />*/}
       <Navbar />
       <main className="flex min-h-[calc(100vh-3rem)] flex-col justify-between bg-bg-primary text-text-primary">
         {/* Temporary placeholder while building screens */}

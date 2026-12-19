@@ -7,9 +7,6 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
-  env: {
-    NEXT_PUBLIC_BUILD_ID: process.env.GITHUB_SHA || Date.now().toString(),
-  },
   turbopack: {
     rules: {
       "*.css": {
