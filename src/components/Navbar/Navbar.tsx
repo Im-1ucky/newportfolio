@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { profile } from '@/data/portfolio';
 import LampCord from '@/components/Navbar/LampCord';
 import KeySheetModal from '@/components/Navbar/KeySheetModal';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 
 export interface NavSection {
   id: string;
@@ -29,7 +31,9 @@ export default function Navbar() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [keysModalOpen, setKeysModalOpen] = useState(false);
   const [tugSignal, setTugSignal] = useState(0);
-
+  const router = useRouter();
+  const pathname = usePathname();
+  const isResumePage = pathname?.startsWith('/resume') ?? false;
   const terminalUser = profile.terminal?.user ?? 'lucky@dev';
   const terminalPath = profile.terminal?.path ?? '~/portfolio';
 
@@ -101,18 +105,25 @@ export default function Navbar() {
   }, []);
 
   // Navigate smoothly to a section
-  const jumpToSection = useCallback((id: string) => {
-    setActiveSection(id);
-    setSidebarOpen(false);
-    if (id === 'hero') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
+  const jumpToSection = useCallback(
+    (id: string) => {
+      setActiveSection(id);
+      setSidebarOpen(false);
+      if (pathname !== '/') {
+        router.push(id === 'hero' ? '/' : `/#${id}`);
+        return;
+      }
+      if (id === 'hero') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [pathname, router]
+  );
 
   // Track active section on scroll
   useEffect(() => {
@@ -192,7 +203,7 @@ export default function Navbar() {
 
       if (e.key.toLowerCase() === 'r') {
         e.preventDefault();
-        window.open('/newportfolio/resume.pdf', '_blank', 'noopener,noreferrer');
+        router.push('/resume');
         return;
       }
 
@@ -219,7 +230,7 @@ export default function Navbar() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [jumpToSection, keysModalOpen, sidebarOpen, triggerCordTug]);
+  }, [jumpToSection, keysModalOpen, router, sidebarOpen, triggerCordTug]);
 
   return (
     <>
@@ -255,7 +266,7 @@ export default function Navbar() {
           {/* Center (Desktop): Inline Roman Numeral + Section Title */}
           <ul className="hidden items-center gap-1 lg:flex xl:gap-2">
             {NAV_SECTIONS.map((sec) => {
-              const isActive = activeSection === sec.id;
+              const isActive = !isResumePage && activeSection === sec.id;
               return (
                 <li key={sec.id}>
                   <button
@@ -276,14 +287,15 @@ export default function Navbar() {
           {/* Right Cluster: Resume -> Keys -> Light/Dark + Hanging Lamp Pull-Cord */}
           <div className="flex items-center gap-2 whitespace-nowrap sm:gap-2.5">
             {/* 1. Resume */}
-            <a
-              href="/newportfolio/resume.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="border-bg-surface text-text-primary hover:border-accent hover:text-accent inline-flex items-center gap-1 border px-3 py-1 text-xs font-semibold transition-colors sm:text-sm"
+            <Link
+              href="/resume"
+              className={`inline-flex items-center gap-1 border px-3 py-1 text-xs font-semibold transition-colors sm:text-sm ${isResumePage
+                ? 'border-accent text-accent'
+                : 'border-bg-surface text-text-primary hover:border-accent hover:text-accent'
+                }`}
             >
-              <span>Resume</span>
-            </a>
+              <span>[Resume]</span>
+            </Link>
 
             {/* 2. Keys (Desktop only) */}
             <button
@@ -339,7 +351,7 @@ export default function Navbar() {
 
               <ul className="mt-4 flex flex-col gap-1.5">
                 {NAV_SECTIONS.map((sec) => {
-                  const isActive = activeSection === sec.id;
+                  const isActive = !isResumePage && activeSection === sec.id;
                   return (
                     <li key={sec.id}>
                       <button
@@ -361,14 +373,16 @@ export default function Navbar() {
             </div>
 
             <div className="pt-3">
-              <a
-                href="/newportfolio/resume.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="border-bg-surface text-text-primary hover:border-accent hover:text-accent flex w-full items-center justify-center border px-3 py-2 text-sm font-semibold transition-colors"
+              <Link
+                href="/resume"
+                onClick={() => setSidebarOpen(false)}
+                className={`flex w-full items-center justify-center border px-3 py-2 text-sm font-semibold transition-colors ${isResumePage
+                  ? 'border-accent text-accent'
+                  : 'border-bg-surface text-text-primary hover:border-accent hover:text-accent'
+                  }`}
               >
-                Resume
-              </a>
+                Resume / CV
+              </Link>
             </div>
           </aside>
         </div>
