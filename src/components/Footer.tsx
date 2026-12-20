@@ -130,6 +130,21 @@ function AutoDinoCanvas() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    let fgColor = '#f4f4f5';
+    let cloudColor = '#28282a';
+    const syncThemeColors = () => {
+      const style = getComputedStyle(canvas);
+      fgColor = style.color || '#f4f4f5';
+      cloudColor = style.borderTopColor || '#28282a';
+    };
+    syncThemeColors();
+
+    const themeObserver = new MutationObserver(syncThemeColors);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    });
+
     let animId = 0;
     let width =
       canvas.parentElement?.getBoundingClientRect().width ||
@@ -231,7 +246,7 @@ function AutoDinoCanvas() {
         ctx.clearRect(0, 0, width, height);
 
         // Clouds
-        ctx.fillStyle = '#28282a';
+        ctx.fillStyle = cloudColor;
         for (const c of clouds) {
           ctx.fillRect(Math.round(c.x), c.y, 26, 4);
           ctx.fillRect(Math.round(c.x + 6), c.y - 3, 14, 3);
@@ -243,13 +258,13 @@ function AutoDinoCanvas() {
           : Math.floor(frameTick / 8) % 2 === 0
             ? DINO_RUN_1
             : DINO_RUN_2;
-        drawSprite(ctx, dinoSprite, dinoX, dinoY, scale, '#f4f4f5');
+        drawSprite(ctx, dinoSprite, dinoX, dinoY, scale, fgColor);
 
         // Cacti
         for (const obs of obstacles) {
           const obsY = groundY - obs.height;
           const sprite = obs.type === 'cluster' ? CACTUS_CLUSTER : CACTUS_SMALL;
-          drawSprite(ctx, sprite, obs.x, obsY, scale, '#f4f4f5');
+          drawSprite(ctx, sprite, obs.x, obsY, scale, fgColor);
         }
       }
 
@@ -261,6 +276,7 @@ function AutoDinoCanvas() {
     return () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      themeObserver.disconnect();
       window.removeEventListener('resize', resize);
     };
   }, []);
@@ -270,7 +286,7 @@ function AutoDinoCanvas() {
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="block h-[92px] w-full"
+        className="text-text-primary border-bg-surface block h-[92px] w-full border-0"
       />
     </div>
   );
@@ -310,15 +326,7 @@ export default function Footer({ onTriggerScreensaver }: FooterProps) {
             </button>
           )}
           <a
-            href="/newportfolio/resume.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-text-primary transition-colors"
-          >
-            Resume
-          </a>
-          <a
-            href="mailto:your-email@example.com"
+            href="mailto:luckymi11lite@gmail.com"
             className="hover:text-text-primary transition-colors"
           >
             Mail
