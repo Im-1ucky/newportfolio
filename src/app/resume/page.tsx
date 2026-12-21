@@ -30,12 +30,12 @@ const DOCS: Record<
 > = {
   resume: {
     label: 'Resume / CV',
-    src: `${BASE_PATH}/resume.pdf`,
+    src: `${BASE_PATH}/resumes/resume.pdf`,
     downloadName: 'Lucky_Reddy_Resume.pdf',
   },
   'cover-letter': {
     label: 'Cover Letter',
-    src: `${BASE_PATH}/cover-letter.pdf`,
+    src: `${BASE_PATH}/resumes/cover-letter.pdf`,
     downloadName: 'Lucky_Reddy_Cover_Letter.pdf',
   },
 };

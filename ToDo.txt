@@ -2,7 +2,6 @@
 2. Hero
 3. About me
 4. Skills
-5. Projects
-6. Experience
-7. Activities
-8. Certificates
+5. Experience
+6. Activities
+7. Certificates

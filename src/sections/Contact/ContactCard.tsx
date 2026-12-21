@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import ContactTip from './ContactTip';
 import { BASE_PATH } from '@/lib/path';
 
-
 type TipState = {
   visible: boolean;
   text: string;
@@ -38,16 +37,19 @@ interface ContactCardProps {
 const CAM_Z = 7.2;
 const CAM_FOV = 36;
 const MAX_CARD_SCALE = 2.5;
+const AUTO_ROTATE_RESUME_MS = 2500;
 
 function CardModel({
   flipped,
   resetToken,
+  autoRotate,
   controlsRef,
   resetRef,
   onTip,
 }: {
   flipped: boolean;
   resetToken: number;
+  autoRotate: boolean;
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
   resetRef: React.MutableRefObject<boolean>;
   onTip: (tip: TipState) => void;
@@ -58,8 +60,6 @@ function CardModel({
   const defaultCamPos = useRef(new THREE.Vector3(0, 0, CAM_Z));
   const defaultTarget = useRef(new THREE.Vector3(0, 0, 0));
 
-  // Keeps the exact 2.5 scale on a 15.6" laptop (fov 36, z 7.2 -> 4.68u tall)
-  // and scales proportionally on narrower/smaller screens
   const cardScale = Math.min(
     MAX_CARD_SCALE,
     viewport.width * 0.45,
@@ -127,6 +127,17 @@ function CardModel({
         resetRef.current = false;
       }
     }
+
+    if (autoRotate && !resetRef.current && controlsRef.current) {
+      const polar = controlsRef.current.getPolarAngle();
+      const targetPolar = Math.PI / 2;
+      if (Math.abs(polar - targetPolar) > 0.002) {
+        controlsRef.current.setPolarAngle(
+          THREE.MathUtils.lerp(polar, targetPolar, Math.min(delta * 3, 1))
+        );
+        controlsRef.current.update();
+      }
+    }
   });
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
@@ -182,6 +193,7 @@ function CardModel({
 export default function ContactCard({ visible }: ContactCardProps) {
   const [flipped, setFlipped] = useState(false);
   const [resetToken, setResetToken] = useState(0);
+  const [autoRotate, setAutoRotate] = useState(true);
   const [tip, setTip] = useState<TipState>({ visible: false, text: '' });
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
@@ -189,6 +201,21 @@ export default function ContactCard({ visible }: ContactCardProps) {
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const resetRef = useRef(false);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pauseAndScheduleResume = () => {
+    setAutoRotate(false);
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      setAutoRotate(true);
+    }, AUTO_ROTATE_RESUME_MS);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,7 +233,7 @@ export default function ContactCard({ visible }: ContactCardProps) {
       <ContactTip {...tip} />
 
       <div
-        className={`relative z-20 grid max-h-[1120px] w-full grid-cols-1 items-center gap-10 px-6 py-4 lg:py-10 transition-all duration-500 lg:grid-cols-2 lg:gap-14 lg:px-14 ${visible
+        className={`relative z-20 grid max-h-[1120px] w-full grid-cols-1 items-center gap-5 px-6 py-4 lg:py-10 transition-all duration-500 lg:grid-cols-2 lg:gap-14 lg:px-14 ${visible
           ? 'pointer-events-auto translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-6 opacity-0'
           }`}
@@ -219,6 +246,7 @@ export default function ContactCard({ visible }: ContactCardProps) {
               setFlipped((f) => !f);
               setResetToken((n) => n + 1);
               setTip({ visible: false, text: '' });
+              pauseAndScheduleResume();
             }}
             onPointerLeave={() => {
               document.body.style.cursor = 'auto';
@@ -245,6 +273,7 @@ export default function ContactCard({ visible }: ContactCardProps) {
                 <CardModel
                   flipped={flipped}
                   resetToken={resetToken}
+                  autoRotate={autoRotate && visible}
                   controlsRef={controlsRef}
                   resetRef={resetRef}
                   onTip={setTip}
@@ -256,10 +285,19 @@ export default function ContactCard({ visible }: ContactCardProps) {
                 ref={controlsRef}
                 enableZoom={false}
                 enablePan={false}
+                enableDamping
+                dampingFactor={0.05}
+                autoRotate={autoRotate && visible}
+                autoRotateSpeed={-0.8}
                 minPolarAngle={Math.PI / 4}
                 maxPolarAngle={(Math.PI * 3) / 4}
                 onStart={() => {
                   resetRef.current = false;
+                  setAutoRotate(false);
+                  if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+                }}
+                onEnd={() => {
+                  pauseAndScheduleResume();
                 }}
               />
             </Canvas>
@@ -272,11 +310,11 @@ export default function ContactCard({ visible }: ContactCardProps) {
 
         {/* Right: Contact Form */}
         <div className="w-full max-w-none">
-          <h2 className="mb-7 font-mono text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
+          <h2 className="mb-5 font-mono text-2xl font-bold tracking-tight text-text-primary sm:text-3xl lg:mb-7">
             Send a message.<span className="text-accent">_</span>
           </h2>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="contact-name"
@@ -321,7 +359,7 @@ export default function ContactCard({ visible }: ContactCardProps) {
             </button>
 
             <a
-              href={`${BASE_PATH}/resume.pdf`}
+              href={`${BASE_PATH}/resumes/resume.pdf`}
               download="Lucky_Reddy_Resume.pdf"
               className="block w-full rounded-md border border-text-muted/25 bg-transparent px-4 py-3 text-center font-mono text-xs font-semibold uppercase tracking-widest text-text-primary transition-colors hover:border-accent/60 hover:text-accent"
             >

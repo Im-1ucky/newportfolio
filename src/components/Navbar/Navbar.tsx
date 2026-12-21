@@ -155,7 +155,7 @@ export default function Navbar() {
     };
   }, [sidebarOpen]);
 
-  // Global keyboard-driven navigation (1-6, j/k, Enter, Esc, t, r, ?)
+  // Keyboard-driven navigation (1-6, j/k, Enter, Esc, t, r, ?)
   useKeyHandler('global', (e) => {
     if (e.key === 'Escape') {
       if (keysModalOpen) {
