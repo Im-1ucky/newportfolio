@@ -6,8 +6,8 @@ import { Environment, OrbitControls, useGLTF, Center } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import ContactTip from './ContactTip';
+import { BASE_PATH } from '@/lib/path';
 
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '/newportfolio';
 
 type TipState = {
   visible: boolean;

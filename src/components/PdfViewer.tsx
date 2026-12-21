@@ -4,9 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
-
-// Load the PDF.js worker matching the installed version
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '/newportfolio';
+import { BASE_PATH } from '@/lib/path';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `${BASE_PATH}/pdf.worker.min.mjs`;
 

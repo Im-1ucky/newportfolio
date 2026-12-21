@@ -1,7 +1,8 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { profile, skillGroups } from '@/data/portfolio';
+import { PROJECTS } from '@/data/projects';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -13,23 +14,33 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+export const viewport: Viewport = {
+  themeColor: '#1c1c1e',
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(profile.portfolioUrl),
-  title: 'LUCKY | Portfolio',
+  title: {
+    default: `${profile.shortName} | ${profile.role}`,
+    template: `%s | ${profile.shortName}`,
+  },
   description: `${profile.name} — ${profile.education.degree} at ${profile.education.college}. ${profile.tagline}`,
-  keywords: [
-    profile.name,
-    profile.shortName,
-    'Full-Stack Developer',
-    'Native Android Developer',
-    'React.js',
-    'Next.js',
-    'TypeScript',
-    'Kotlin',
-    'Jetpack Compose',
-    'Go',
-    'PostgreSQL',
-  ],
+  keywords: Array.from(
+    new Set([
+      profile.name,
+      profile.shortName,
+      profile.role,
+      'Full-Stack Developer',
+      'Android Developer',
+      'Systems & Linux',
+      'Cloudflare Workers',
+      'Docker',
+      'Terraform',
+      'SQLite',
+      'Tailscale',
+      ...skillGroups.flatMap((group) => group.items),
+    ])
+  ),
   authors: [{ name: profile.name, url: profile.github }],
   openGraph: {
     title: `${profile.shortName} | ${profile.role}`,
@@ -68,6 +79,18 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         name: profile.education.college,
       },
       knowsAbout: skillGroups.flatMap((group) => group.items),
+      hasPart: PROJECTS.map((project) => ({
+        '@type': 'SoftwareSourceCode',
+        name: project.title,
+        description: project.tagline,
+        url:
+          project.links?.live ||
+          project.links?.github ||
+          project.links?.pr ||
+          profile.portfolioUrl,
+        ...(project.links?.github && { codeRepository: project.links.github }),
+        programmingLanguage: project.stack,
+      })),
     },
   };
 
@@ -76,7 +99,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#1c1c1e] text-[#f4f4f5] font-sans selection:bg-[#22c55e] selection:text-black">
+      <body className="min-h-full flex flex-col bg-bg-primary text-text-primary font-sans selection:bg-accent selection:text-bg-primary">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

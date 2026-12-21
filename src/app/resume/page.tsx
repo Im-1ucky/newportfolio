@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Navbar from '@/components/Navbar/Navbar';
+import { BASE_PATH } from '@/lib/path';
 
 const PdfViewer = dynamic(() => import('@/components/PdfViewer'), {
   ssr: false,
@@ -16,7 +17,6 @@ const PdfViewer = dynamic(() => import('@/components/PdfViewer'), {
 
 type DocTab = 'resume' | 'cover-letter';
 
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '/newportfolio';
 const RESUME_DL_KEY = 'lucky_resume_downloaded';
 
 const DOCS: Record<
