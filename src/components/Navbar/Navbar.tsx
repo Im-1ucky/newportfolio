@@ -6,6 +6,7 @@ import LampCord from '@/components/Navbar/LampCord';
 import KeySheetModal from '@/components/Navbar/KeySheetModal';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useKeyHandler } from '@/components/KeyboardNav';
 
 export interface NavSection {
   id: string;
@@ -155,82 +156,50 @@ export default function Navbar() {
   }, [sidebarOpen]);
 
   // Global keyboard-driven navigation (1-6, j/k, Enter, Esc, t, r, ?)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const isTyping =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable);
-
-      if (e.key === 'Escape') {
-        if (keysModalOpen) {
-          setKeysModalOpen(false);
-          return;
-        }
-        if (sidebarOpen) {
-          setSidebarOpen(false);
-          return;
-        }
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
-        }
-        return;
-      }
-
-      if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
-
-      const sectionMatch = NAV_SECTIONS.find((s) => s.keyHint === e.key);
-      if (sectionMatch) {
-        e.preventDefault();
+  useKeyHandler('global', (e) => {
+    if (e.key === 'Escape') {
+      if (keysModalOpen) {
         setKeysModalOpen(false);
-        jumpToSection(sectionMatch.id);
-        return;
+        return true;
       }
-
-      if (e.key === '?') {
-        e.preventDefault();
-        setKeysModalOpen((prev) => !prev);
-        return;
+      if (sidebarOpen) {
+        setSidebarOpen(false);
+        return true;
       }
-
-      if (e.key.toLowerCase() === 't') {
-        e.preventDefault();
-        triggerCordTug();
-        return;
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
       }
+      return false;
+    }
 
-      if (e.key.toLowerCase() === 'r') {
-        e.preventDefault();
-        router.push('/resume');
-        return;
-      }
+    const sectionMatch = NAV_SECTIONS.find((s) => s.keyHint === e.key);
+    if (sectionMatch) {
+      e.preventDefault();
+      setKeysModalOpen(false);
+      jumpToSection(sectionMatch.id);
+      return true;
+    }
 
-      if (e.key === 'j' || e.key === 'k') {
-        const items = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-nav-item]')
-        );
-        if (!items.length) return;
-        e.preventDefault();
-        const currentIdx = items.findIndex((el) => el === document.activeElement);
-        const nextIdx =
-          e.key === 'j'
-            ? currentIdx < items.length - 1
-              ? currentIdx + 1
-              : 0
-            : currentIdx > 0
-              ? currentIdx - 1
-              : items.length - 1;
-        const nextEl = items[nextIdx];
-        nextEl.focus({ preventScroll: true });
-        nextEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    };
+    if (e.key === '?') {
+      e.preventDefault();
+      setKeysModalOpen((prev) => !prev);
+      return true;
+    }
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [jumpToSection, keysModalOpen, router, sidebarOpen, triggerCordTug]);
+    if (e.key.toLowerCase() === 't') {
+      e.preventDefault();
+      triggerCordTug();
+      return true;
+    }
+
+    if (e.key.toLowerCase() === 'r') {
+      e.preventDefault();
+      router.push('/resume');
+      return true;
+    }
+
+    return false;
+  });
 
   return (
     <>

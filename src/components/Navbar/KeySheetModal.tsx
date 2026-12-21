@@ -7,7 +7,7 @@ interface KeySheetModalProps {
 
 const KEYBINDINGS = [
   { description: 'Jump to section (I – VI)', keys: '1 – 6' },
-  { description: 'Next / previous item', keys: 'j / k' },
+  { description: 'Navigate through items', keys: 'h / j / k/ l' },
   { description: 'Open selected item', keys: 'Enter' },
   { description: 'Toggle theme (Dark / Light)', keys: 't' },
   { description: 'Download Resume', keys: 'r' },

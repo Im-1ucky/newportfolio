@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useKeyHandler } from '@/components/KeyboardNav';
 import { PROJECTS, Project, ProjectCategory, STATUS_STYLES } from '@/data/projects';
 import { assetPath } from '@/lib/path';
 
@@ -28,6 +29,10 @@ export default function ProjectModal({
   const [activeTab, setActiveTab] = useState<ModalFilterTab>('all');
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [navIdx, setNavIdx] = useState(0);
+  const [activePane, setActivePane] = useState<'list' | 'gallery'>('list');
+
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const visibleProjects = useMemo(() => {
     const list =
@@ -43,11 +48,12 @@ export default function ProjectModal({
   useEffect(() => {
     setActiveProject(project);
     setActiveImageIdx(0);
+    setActivePane('list');
     if (project) {
-      const idx = PROJECTS.findIndex((p) => p.slug === project.slug);
+      const idx = visibleProjects.findIndex((p) => p.slug === project.slug);
       setNavIdx(idx >= 0 ? idx : 0);
     }
-  }, [project]);
+  }, [project, visibleProjects]);
 
   const current = activeProject;
 
@@ -67,33 +73,103 @@ export default function ProjectModal({
     onSelectProject?.(next);
   };
 
-  // Lock scroll + keyboard navigation (Esc, j/k, Enter)
+  // Scroll active card / thumbnail into view as you navigate
+  useEffect(() => {
+    itemRefs.current[navIdx]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [navIdx]);
+
+  useEffect(() => {
+    thumbRefs.current[activeImageIdx]?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  }, [activeImageIdx]);
+
+  // Lock body scroll while modal is open
   useEffect(() => {
     if (!current) return;
     document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [current]);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
+  useKeyHandler(
+    'modal',
+    (e) => {
+      if (!current) return false;
+
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
-      } else if (e.key === 'j' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        setNavIdx((prev) => Math.min(prev + 1, visibleProjects.length - 1));
-      } else if (e.key === 'k' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        setNavIdx((prev) => Math.max(prev - 1, 0));
-      } else if (e.key === 'Enter' && visibleProjects[navIdx]) {
-        e.preventDefault();
-        selectProject(visibleProjects[navIdx]);
+        return true;
       }
-    };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [current, navIdx, visibleProjects, onClose]);
+      const tabIdx = ['1', '2', '3', '4'].indexOf(e.key);
+      if (tabIdx !== -1 && MODAL_TABS[tabIdx]) {
+        e.preventDefault();
+        const nextTab = MODAL_TABS[tabIdx].key;
+        setActiveTab(nextTab);
+        const nextList = (
+          nextTab === 'all'
+            ? PROJECTS
+            : PROJECTS.filter((p) => p.category === nextTab)
+        ).sort((a, b) => (a.priority ?? Infinity) - (b.priority ?? Infinity));
+        setNavIdx(0);
+        setActivePane('list');
+        if (nextList[0]) {
+          setActiveProject(nextList[0]);
+          setActiveImageIdx(0);
+          onSelectProject?.(nextList[0]);
+        }
+        return true;
+      }
+
+      if (e.key === 'l' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (images.length > 0) setActivePane('gallery');
+        return true;
+      }
+
+      if (e.key === 'h' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setActivePane('list');
+        return true;
+      }
+
+      if (e.key === 'j' || e.key === 'ArrowDown' || e.key === 'k' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const dir = e.key === 'j' || e.key === 'ArrowDown' ? 1 : -1;
+        if (activePane === 'list' && visibleProjects.length > 0) {
+          const nextIdx = (navIdx + dir + visibleProjects.length) % visibleProjects.length;
+          setNavIdx(nextIdx);
+          selectProject(visibleProjects[nextIdx]);
+        } else if (activePane === 'gallery' && images.length > 0) {
+          setActiveImageIdx((prev) => (prev + dir + images.length) % images.length);
+        }
+        return true;
+      }
+
+      if (e.key.toLowerCase() === 'c' && current.links.github) {
+        e.preventDefault();
+        window.open(current.links.github, '_blank', 'noopener,noreferrer');
+        return true;
+      }
+
+      if (e.key.toLowerCase() === 'd') {
+        const url = current.links.live || current.links.apk || current.links.pr;
+        if (url) {
+          e.preventDefault();
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return true;
+        }
+      }
+
+      return false;
+    },
+    Boolean(current)
+  );
 
   if (!current) return null;
 
@@ -127,7 +203,6 @@ export default function ProjectModal({
             className="rounded-md border border-bg-surface px-2 py-0.5 leading-none text-text-muted hover:text-accent hover:border-accent transition-colors cursor-pointer shrink-0"
           >
             <span className="lg:hidden text-sm">×</span>
-            <span className="hidden lg:inline text-xs">[ESC]</span>
           </button>
         </div>
 
@@ -142,6 +217,7 @@ export default function ProjectModal({
                 onClick={() => {
                   setActiveTab(tab.key);
                   setNavIdx(0);
+                  setActivePane('list');
                 }}
                 className={`relative py-3 text-xs font-bold tracking-wider whitespace-nowrap cursor-pointer transition-colors ${isActive
                   ? 'text-text-primary'
@@ -164,24 +240,32 @@ export default function ProjectModal({
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {visibleProjects.map((item, idx) => {
                 const isActive = item.slug === current.slug;
-                const isKeyboardCursor = idx === navIdx && !isActive;
+                const isLeftFocused = activePane === 'list';
 
                 return (
                   <button
                     key={item.slug}
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
                     type="button"
-                    onClick={() => selectProject(item)}
-                    onMouseEnter={() => setNavIdx(idx)}
-                    className={`w-full rounded-md text-left px-4 py-4 border transition-colors cursor-pointer ${isActive
+                    onClick={() => {
+                      setActivePane('list');
+                      selectProject(item);
+                    }}
+                    onMouseEnter={() => {
+                      if (isLeftFocused) setNavIdx(idx);
+                    }}
+                    className={`w-full rounded-md text-left px-4 py-4 border transition-colors cursor-pointer ${isActive && isLeftFocused
                       ? 'border-accent bg-accent/10'
-                      : isKeyboardCursor
-                        ? 'border-accent/50 bg-bg-surface/40'
+                      : isActive
+                        ? 'border-text-muted/60 bg-bg-surface/40'
                         : 'border-bg-surface/70 bg-bg-boot/60 hover:border-text-muted/50'
                       }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`text-sm font-bold truncate ${isActive ? 'text-accent' : 'text-text-primary'
+                        className={`text-sm font-bold truncate ${isActive && isLeftFocused ? 'text-accent' : 'text-text-primary'
                           }`}
                       >
                         {String(idx + 1).padStart(2, '0')} // {item.title}
@@ -205,15 +289,16 @@ export default function ProjectModal({
                 );
               })}
             </div>
-            <div className="border-t border-bg-surface px-4 py-2.5 text-[11px] text-text-muted bg-bg-primary shrink-0">
-              Navigation: <span className="text-accent">[j/k]</span> Move ·{' '}
-              <span className="text-accent">[Enter]</span> View ·{' '}
-              <span className="text-accent">[Esc]</span> Close
+            <div className="border-t border-bg-surface px-4 py-2.5 text-[11px] text-center text-text-muted bg-bg-primary shrink-0">
+              <span className="text-accent">[h/l]</span> Pane ·{' '}
+              <span className="text-accent">[j/k]</span> Move ·{' '}
+              <span className="text-accent">[c]</span> Code ·{' '}
+              <span className="text-accent">[d]</span> Demo
             </div>
           </aside>
 
           {/* Right pane: Terminal inspector */}
-          <div className="flex-1 min-w-0 h-full flex flex-col border border-bg-surface bg-bg-primary/40 overflow-hidden">
+          <div className="flex-1 min-w-0 h-full flex flex-col bg-bg-primary/40 overflow-hidden">
             {/* Inspector scroll content */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
               {/* Cover media frame */}
@@ -248,19 +333,28 @@ export default function ProjectModal({
                 <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {images.map((img, idx) => {
                     const selected = idx === activeImageIdx;
+                    const isRightFocused = activePane === 'gallery';
                     const imgIsVideo = /\.(mp4|webm|ogg)$/i.test(img);
                     return (
                       <button
                         key={`${img}-${idx}`}
+                        ref={(el) => {
+                          thumbRefs.current[idx] = el;
+                        }}
                         type="button"
-                        onClick={() => setActiveImageIdx(idx)}
+                        onClick={() => {
+                          setActivePane('gallery');
+                          setActiveImageIdx(idx);
+                        }}
                         className={`w-32 sm:w-40 shrink-0 cursor-pointer group ${selected ? 'opacity-100' : 'opacity-75 hover:opacity-100'
                           }`}
                       >
                         <div
-                          className={`aspect-[16/10] w-full rounded-md overflow-hidden border bg-bg-boot ${selected
-                            ? 'border-text-primary ring-1 ring-text-primary/40'
-                            : 'border-bg-surface group-hover:border-text-muted'
+                          className={`aspect-[16/10] w-full rounded-md overflow-hidden border bg-bg-boot ${selected && isRightFocused
+                            ? 'border-accent ring-1 ring-accent/40'
+                            : selected
+                              ? 'border-text-muted/70'
+                              : 'border-bg-surface group-hover:border-text-muted'
                             }`}
                         >
                           {imgIsVideo ? (
@@ -311,7 +405,7 @@ export default function ProjectModal({
                 {current.highlights?.length > 0 && (
                   <div className="pt-1 space-y-2">
                     <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                        // HIGHLIGHTS
+                      // HIGHLIGHTS
                     </div>
                     <ul className="space-y-1.5 text-sm text-text-primary/90 leading-relaxed">
                       {current.highlights.map((hl, i) => (

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Navbar from '@/components/Navbar/Navbar';
 import { BASE_PATH } from '@/lib/path';
+import { useKeyHandler } from '@/components/KeyboardNav';
 
 const PdfViewer = dynamic(() => import('@/components/PdfViewer'), {
   ssr: false,
@@ -67,24 +68,23 @@ export default function ResumePage() {
   }, []);
 
   // Keyboard shortcuts: Esc -> home, Tab -> toggle doc, d -> download
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-      if (e.key === 'Escape') {
-        router.push('/');
-      } else if (e.key === 'Tab') {
-        e.preventDefault();
-        setActiveTab((prev) => (prev === 'resume' ? 'cover-letter' : 'resume'));
-      } else if (e.key.toLowerCase() === 'd') {
-        e.preventDefault();
-        triggerDownload(currentDoc.src, currentDoc.downloadName);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [router, currentDoc]);
+  useKeyHandler('resume', (e) => {
+    if (e.key === 'Escape') {
+      router.push('/');
+      return true;
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      setActiveTab((prev) => (prev === 'resume' ? 'cover-letter' : 'resume'));
+      return true;
+    }
+    if (e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      triggerDownload(currentDoc.src, currentDoc.downloadName);
+      return true;
+    }
+    return false;
+  });
 
   return (
     <div className="min-h-screen bg-bg-primary text-text-primary">

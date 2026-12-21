@@ -18,7 +18,7 @@ export default function HomePage() {
           <ProjectsSection />
         </Suspense>
 
-        {/*<Contact />*/}
+        <Contact />
 
         {/*<Footer />*/}
       </main>

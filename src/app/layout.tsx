@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { profile, skillGroups } from '@/data/portfolio';
 import { PROJECTS } from '@/data/projects';
+import { KeyboardNavProvider } from '@/components/KeyboardNav';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -104,7 +105,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {children}
+        <KeyboardNavProvider>{children}</KeyboardNavProvider>
       </body>
     </html>
   );

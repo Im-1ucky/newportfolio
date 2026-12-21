@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { PROJECTS, Project, ProjectCategory } from '@/data/projects';
+import { useKeyHandler } from '@/components/KeyboardNav';
 import ProjectRow from './ProjectRow';
 import ProjectCard from './ProjectCard';
 import ProjectModal from './ProjectModal';
@@ -74,46 +75,45 @@ export default function ProjectsSection() {
   }, [router, pathname, searchParams]);
 
   // Keyboard Navigation (Vim: h/l left/right, j/k down/up, Enter, Esc)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if typing inside input/textarea/select or modal is open
-      const target = e.target as HTMLElement;
-      if (
-        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName) ||
-        activeSelectedProject !== null
-      ) {
-        return;
-      }
-
+  useKeyHandler(
+    'projects',
+    (e) => {
       const cur = focusedIdx ?? hoveredIdx;
 
       if (e.key === 'l' || e.key === 'ArrowRight') {
         e.preventDefault();
         setHoveredIdx(null);
         setFocusedIdx(cur === null ? 0 : Math.min(cur + 1, filteredProjects.length - 1));
-      } else if (e.key === 'h' || e.key === 'ArrowLeft') {
+        return true;
+      }
+      if (e.key === 'h' || e.key === 'ArrowLeft') {
         e.preventDefault();
         setHoveredIdx(null);
         setFocusedIdx(cur === null ? 0 : Math.max(cur - 1, 0));
-      } else if (e.key === 'j' || e.key === 'ArrowDown') {
+        return true;
+      }
+      if (e.key === 'j' || e.key === 'ArrowDown') {
         e.preventDefault();
         setHoveredIdx(null);
         setFocusedIdx(cur === null ? 0 : cur + 3 < filteredProjects.length ? cur + 3 : cur);
-      } else if (e.key === 'k' || e.key === 'ArrowUp') {
+        return true;
+      }
+      if (e.key === 'k' || e.key === 'ArrowUp') {
         e.preventDefault();
         setHoveredIdx(null);
         setFocusedIdx(cur === null ? 0 : cur - 3 >= 0 ? cur - 3 : cur);
-      } else if (e.key === 'Enter') {
-        if (cur !== null && filteredProjects[cur]) {
-          e.preventDefault();
-          handleOpenModal(filteredProjects[cur]);
-        }
+        return true;
       }
-    };
+      if (e.key === 'Enter' && cur !== null && filteredProjects[cur]) {
+        e.preventDefault();
+        handleOpenModal(filteredProjects[cur]);
+        return true;
+      }
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [filteredProjects, focusedIdx, hoveredIdx, activeSelectedProject, handleOpenModal]);
+      return false;
+    },
+    activeSelectedProject === null
+  );
 
   // Chunk filtered projects into rows of 3 for desktop flexbox
   const rows = useMemo(() => {
