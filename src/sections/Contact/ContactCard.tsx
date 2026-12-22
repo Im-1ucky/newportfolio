@@ -233,9 +233,9 @@ export default function ContactCard({ visible }: ContactCardProps) {
       <ContactTip {...tip} />
 
       <div
-        className={`relative z-20 grid max-h-[1120px] w-full grid-cols-1 items-center gap-5 px-6 py-4 lg:py-10 transition-all duration-500 lg:grid-cols-2 lg:gap-14 lg:px-14 ${visible
-          ? 'pointer-events-auto translate-y-0 opacity-100'
-          : 'pointer-events-none translate-y-6 opacity-0'
+        className={`section-container relative z-20 grid grid-cols-1 items-center gap-5 pb-2 transition-all duration-500 lg:grid-cols-2 lg:gap-14 lg:pb-4 ${visible
+            ? 'pointer-events-auto translate-y-0 opacity-100'
+            : 'pointer-events-none translate-y-6 opacity-0'
           }`}
       >
         {/* Left: 3D Business Card */}

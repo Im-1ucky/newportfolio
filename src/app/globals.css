@@ -64,6 +64,16 @@ body {
     z-index: 9999;
 }
 
+/* Sections */
+@utility section-container {
+    @apply w-full bg-bg-primary text-text-primary px-6 py-4 lg:px-14 lg:py-5 font-mono;
+}
+
+/* Sections Header */
+@utility section-header {
+    @apply mb-4 flex flex-col gap-3 lg:mb-6 lg:flex-row lg:items-center lg:justify-between lg:gap-4;
+}
+
 /* Subtle CRT scanline effect for the boot loader */
 .crt-scanlines {
     background: linear-gradient(rgba(18, 16, 16, 0) 50%,

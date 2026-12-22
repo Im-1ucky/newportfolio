@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { PROJECTS, Project, ProjectCategory } from '@/data/projects';
+import { SectionHeader } from '@/components/SectionHeader';
 import { useKeyHandler } from '@/components/KeyboardNav';
 import ProjectRow from './ProjectRow';
 import ProjectCard from './ProjectCard';
@@ -33,16 +34,6 @@ export default function ProjectsSection() {
       (a, b) => (a.priority ?? Infinity) - (b.priority ?? Infinity)
     );
   }, [activeTab]);
-
-  // Counts for tabs
-  const counts = useMemo(() => {
-    return {
-      all: PROJECTS.length,
-      fullstack: PROJECTS.filter((p) => p.category === 'fullstack').length,
-      systems: PROJECTS.filter((p) => p.category === 'systems').length,
-      android: PROJECTS.filter((p) => p.category === 'android').length,
-    };
-  }, []);
 
   // Sync modal with URL search param ?project=<slug> via callback / initialization
   const projectSlugParam = searchParams.get('project');
@@ -127,20 +118,12 @@ export default function ProjectsSection() {
   const visibleRows = activeTab === 'all' ? rows.slice(0, desktopRowsLimit) : rows;
 
   return (
-    <section id="projects" className="w-full bg-bg-primary text-text-primary py-20 px-6 lg:px-14 font-mono">
+    <section id="projects" className="section-container">
       {/* Outer wrapper: match mobile vertical spacing to card gap */}
-      <div className="w-full space-y-3 lg:space-y-8">
-        {/* Header: gap-3 matches space-y-3 above and below the filter */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
-          <div className="flex items-center gap-2 text-lg sm:text-xl font-mono whitespace-nowrap overflow-x-auto">
-            <span className="text-text-primary font-bold">~/portfolio/projects/</span>
-            <span className="hidden sm:inline text-text-muted font-normal">
-              --{activeTab}
-            </span>
-          </div>
-
+      <div className="flex w-full flex-col">
+        <SectionHeader path="~/portfolio/projects/" flag={activeTab}>
           {/* Mobile dropdown (< md) */}
-          <div className="relative md:hidden">
+          <div className="relative w-full md:hidden">
             <select
               value={activeTab}
               onChange={(e) => {
@@ -151,23 +134,15 @@ export default function ProjectsSection() {
               aria-label="Filter projects by category"
               className="w-full rounded-md border border-bg-surface bg-bg-boot px-3 py-2 text-sm font-bold text-text-primary focus:outline-none"
             >
-              <option value="all" className="bg-bg-boot text-text-primary">
-                --all
-              </option>
-              <option value="fullstack" className="bg-bg-boot text-text-primary">
-                --fullstack
-              </option>
-              <option value="systems" className="bg-bg-boot text-text-primary">
-                --systems
-              </option>
-              <option value="android" className="bg-bg-boot text-text-primary">
-                --android
-              </option>
+              <option value="all">--all</option>
+              <option value="fullstack">--fullstack</option>
+              <option value="systems">--systems</option>
+              <option value="android">--android</option>
             </select>
           </div>
 
           {/* Desktop filter tabs (md+) */}
-          <div className="hidden md:flex items-center gap-5 flex-wrap">
+          <div className="hidden flex-wrap items-center gap-5 md:flex">
             {(['all', 'fullstack', 'systems', 'android'] as const).map((tab) => (
               <button
                 key={tab}
@@ -177,7 +152,7 @@ export default function ProjectsSection() {
                   setFocusedIdx(0);
                   setHoveredIdx(null);
                 }}
-                className={`border-0 bg-transparent p-0 text-[16px] font-bold font-mono cursor-pointer transition-colors focus:outline-none ${activeTab === tab
+                className={`cursor-pointer border-0 bg-transparent p-0 font-mono text-[16px] font-bold transition-colors focus:outline-none ${activeTab === tab
                   ? 'text-accent'
                   : 'text-text-muted hover:text-text-primary'
                   }`}
@@ -186,10 +161,10 @@ export default function ProjectsSection() {
               </button>
             ))}
           </div>
-        </div>
+        </SectionHeader>
 
         {/* Desktop Layout: Flexbox Expanding Rows */}
-        <div className="hidden lg:block space-y-4" onMouseLeave={() => setHoveredIdx(null)}>
+        <div className="hidden lg:block space-y-3" onMouseLeave={() => setHoveredIdx(null)}>
           {visibleRows.map((_, rowIndex) => (
             <ProjectRow
               key={`${activeTab}-${rowIndex}`}
@@ -212,7 +187,7 @@ export default function ProjectsSection() {
               onClick={() =>
                 setDesktopRowsLimit((prev) => (prev < rows.length ? rows.length : 2))
               }
-              className="w-full rounded-md border border-bg-surface bg-bg-boot px-4 py-2.5 text-sm font-mono text-accent transition-colors hover:border-accent cursor-pointer"
+              className="w-full rounded-md border border-bg-surface bg-bg-boot px-4 py-2 text-sm font-mono text-accent transition-colors hover:border-accent cursor-pointer"
             >
               {desktopRowsLimit < rows.length
                 ? `[ show ${filteredProjects.length - desktopRowsLimit * 3} more projects ]`
