@@ -39,9 +39,9 @@ export function SkillList({
         const items = skillsByDomain[domain.id] ?? [];
         return (
           <div key={domain.id}>
-            <div className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-text-muted">
+            <div className="mb-2 flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-text-muted">
               <span
-                className="inline-block h-1.5 w-1.5 rounded-full"
+                className="inline-block h-2 w-2 rounded-full"
                 style={{ backgroundColor: domain.color }}
               />
               <span>
@@ -64,8 +64,8 @@ export function SkillList({
                     onMouseEnter={() => onHoverSkill(skill.id)}
                     onMouseLeave={() => onHoverSkill(null)}
                     className={`group flex items-center justify-between rounded-md border px-3 py-2 text-left font-mono text-xs transition-colors ${isSelected
-                        ? 'border-accent bg-accent/10 text-text-primary'
-                        : 'border-text-muted/20 bg-bg-surface/60 text-text-primary hover:border-accent/50'
+                      ? 'border-accent bg-accent/10 text-text-primary'
+                      : 'border-text-muted/20 bg-bg-surface/60 text-text-primary hover:border-accent/50'
                       }`}
                   >
                     <span className="flex min-w-0 items-center gap-2 truncate">

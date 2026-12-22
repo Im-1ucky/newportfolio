@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { PROJECTS, Project, ProjectCategory } from '@/data/projects';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -13,7 +13,15 @@ type FilterTab = 'all' | ProjectCategory;
 
 const FILTER_TABS: FilterTab[] = ['all', 'fullstack', 'systems', 'android'];
 
-export default function ProjectsSection() {
+interface ProjectsSectionProps {
+  externalProject?: Project | null;
+  onExternalProjectHandled?: () => void;
+}
+
+export default function ProjectsSection({
+  externalProject,
+  onExternalProjectHandled,
+}: ProjectsSectionProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -57,6 +65,20 @@ export default function ProjectsSection() {
     },
     [router, pathname, searchParams]
   );
+
+  // Handle project open requests coming from Skills / InspectCard
+  useEffect(() => {
+    if (!externalProject) return;
+    setActiveTab('all');
+    setSelectedProject(externalProject);
+    const idx = PROJECTS.findIndex((p) => p.slug === externalProject.slug);
+    if (idx !== -1) {
+      const neededRows = Math.floor(idx / 3) + 1;
+      setDesktopRowsLimit((prev) => Math.max(prev, neededRows));
+      setMobileLimit((prev) => Math.max(prev, idx + 1));
+    }
+    onExternalProjectHandled?.();
+  }, [externalProject, onExternalProjectHandled]);
 
   // Close modal & remove ?project=<slug>
   const handleCloseModal = useCallback(() => {
@@ -166,8 +188,8 @@ export default function ProjectsSection() {
                   setHoveredIdx(null);
                 }}
                 className={`cursor-pointer border-0 bg-transparent p-0 font-mono text-[16px] font-bold transition-colors focus:outline-none ${activeTab === tab
-                    ? 'text-accent'
-                    : 'text-text-muted hover:text-text-primary'
+                  ? 'text-accent'
+                  : 'text-text-muted hover:text-text-primary'
                   }`}
               >
                 --{tab}

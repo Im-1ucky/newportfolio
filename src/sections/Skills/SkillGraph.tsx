@@ -607,7 +607,7 @@ export function SkillGraph({
       {children}
 
       <div className="pointer-events-none absolute bottom-2 left-3 z-10 hidden font-mono text-[10px] text-text-muted/60 sm:block">
-        [drag nodes to pull &amp; spring-back] · [scroll/pinch to zoom] · [drag background to pan]
+        [drag nodes to interact] · [scroll/pinch to zoom]
       </div>
     </div>
   );

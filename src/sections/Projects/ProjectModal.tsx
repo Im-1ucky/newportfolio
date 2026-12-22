@@ -73,18 +73,19 @@ export default function ProjectModal({
     onSelectProject?.(next);
   };
 
-  // Scroll active card / thumbnail into view as you navigate
   useEffect(() => {
-    itemRefs.current[navIdx]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [navIdx]);
+    if (!current) return;
+    itemRefs.current[navIdx]?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+  }, [current, navIdx]);
 
   useEffect(() => {
+    if (!current) return;
     thumbRefs.current[activeImageIdx]?.scrollIntoView({
-      behavior: 'smooth',
+      behavior: 'auto',
       block: 'nearest',
       inline: 'nearest',
     });
-  }, [activeImageIdx]);
+  }, [current, activeImageIdx]);
 
   // Lock body scroll while modal is open
   useEffect(() => {
@@ -180,7 +181,7 @@ export default function ProjectModal({
       role="dialog"
       aria-modal="true"
       aria-label={current.title}
-      className="fixed inset-0 z-50 flex items-center justify-center p-0 lg:p-5 bg-black/85 backdrop-blur-sm font-mono overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-0 lg:p-5 bg-black/85 backdrop-blur-sm font-mono"
       onClick={onClose}
     >
       <div

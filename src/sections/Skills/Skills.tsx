@@ -20,6 +20,10 @@ export function Skills({ onOpenProject }: SkillsProps) {
   const [hoveredSkillId, setHoveredSkillId] = useState<string | null>(null);
   const [activeDomain, setActiveDomain] = useState<SkillDomainId | 'all'>('all');
   const [mobileView, setMobileView] = useState<'list' | 'graph'>('list');
+  const [inspectFocused, setInspectFocused] = useState(false);
+  const [inspectIdx, setInspectIdx] = useState(0);
+
+  const selectedSkill = selectedSkillId ? graph.skillsById[selectedSkillId] : null;
 
   const domainOrder = useMemo<(SkillDomainId | 'all')[]>(
     () => ['all', ...SKILL_DOMAINS.map((d) => d.id)],
@@ -33,7 +37,18 @@ export function Skills({ onOpenProject }: SkillsProps) {
     return graph.skillsByDomain[activeDomain] ?? [];
   }, [activeDomain, graph.skillsByDomain]);
 
-  const selectedSkill = selectedSkillId ? graph.skillsById[selectedSkillId] : null;
+  const inspectItems = useMemo(() => {
+    if (!selectedSkill) return [];
+    const connected = (selectedSkill.related ?? [])
+      .map((id) => graph.skillsById[id])
+      .filter(Boolean)
+      .map((item) => ({ kind: 'skill' as const, id: item.id }));
+    const projects = selectedSkill.projects.map((project) => ({
+      kind: 'project' as const,
+      project,
+    }));
+    return [...connected, ...projects];
+  }, [selectedSkill, graph.skillsById]);
 
   const handleToggleDomain = (domain: SkillDomainId) => {
     setActiveDomain((prev) => (prev === domain ? 'all' : domain));
@@ -42,7 +57,64 @@ export function Skills({ onOpenProject }: SkillsProps) {
   useKeyHandler('skills', (e) => {
     const key = e.key;
 
-    // h / j / k / l (and arrows) -> 2-column grid navigation
+    // 1. InspectCard mode takes priority over the skill list
+    if (inspectFocused && selectedSkill) {
+      if (key === 'Escape') {
+        e.preventDefault();
+        setInspectFocused(false);
+        return true;
+      }
+
+      if (key === 'i' || key === 'I') {
+        e.preventDefault();
+        setInspectFocused(false);
+        return true;
+      }
+
+      if (inspectItems.length > 0) {
+        if (key === 'ArrowDown' || key === 'j') {
+          e.preventDefault();
+          setInspectIdx((prev) => (prev + 1) % inspectItems.length);
+          return true;
+        }
+        if (key === 'ArrowUp' || key === 'k') {
+          e.preventDefault();
+          setInspectIdx((prev) => (prev - 1 + inspectItems.length) % inspectItems.length);
+          return true;
+        }
+        if (key === 'Enter' || key === ' ') {
+          e.preventDefault();
+          const item = inspectItems[inspectIdx];
+          if (!item) return true;
+          if (item.kind === 'skill') {
+            setSelectedSkillId(item.id);
+            setInspectIdx(0);
+          } else {
+            setInspectFocused(false);
+            onOpenProject?.(item.project);
+          }
+          return true;
+        }
+      }
+
+      // Swallow h/l or other keys while inspecting so the background list doesn't move
+      if (key === 'h' || key === 'l' || key === 'ArrowLeft' || key === 'ArrowRight') {
+        e.preventDefault();
+        return true;
+      }
+
+      return false;
+    }
+
+    // 2. Enter inspect mode when a skill is selected
+    if ((key === 'i' || key === 'I') && selectedSkill) {
+      e.preventDefault();
+      setInspectFocused(true);
+      setInspectIdx(0);
+      return true;
+    }
+
+    // 3. 2-column grid navigation (only when NOT in InspectCard)
     if (
       key === 'j' ||
       key === 'l' ||
@@ -74,6 +146,7 @@ export function Skills({ onOpenProject }: SkillsProps) {
           : (currentIdx + step + visibleSkills.length) % visibleSkills.length;
 
       setSelectedSkillId(visibleSkills[nextIdx].id);
+      setInspectFocused(false);
       return true;
     }
 
@@ -86,6 +159,7 @@ export function Skills({ onOpenProject }: SkillsProps) {
 
       setActiveDomain(domainOrder[nextIdx]);
       setSelectedSkillId(null);
+      setInspectFocused(false);
       return true;
     }
 
@@ -93,6 +167,7 @@ export function Skills({ onOpenProject }: SkillsProps) {
     if (key === 'Escape') {
       if (selectedSkillId) {
         setSelectedSkillId(null);
+        setInspectFocused(false);
         return true;
       }
       if (activeDomain !== 'all') {
@@ -118,8 +193,8 @@ export function Skills({ onOpenProject }: SkillsProps) {
               type="button"
               onClick={() => setMobileView(mode)}
               className={`flex-1 rounded py-2 uppercase tracking-wider transition-colors ${mobileView === mode
-                  ? 'bg-accent font-bold text-bg-boot'
-                  : 'text-text-muted hover:text-text-primary'
+                ? 'bg-accent font-bold text-bg-boot'
+                : 'text-text-muted hover:text-text-primary'
                 }`}
             >
               {mode}
@@ -132,8 +207,8 @@ export function Skills({ onOpenProject }: SkillsProps) {
             type="button"
             onClick={() => setActiveDomain('all')}
             className={`cursor-pointer border-0 bg-transparent p-0 font-bold transition-colors focus:outline-none ${activeDomain === 'all'
-                ? 'text-accent'
-                : 'text-text-muted hover:text-text-primary'
+              ? 'text-accent'
+              : 'text-text-muted hover:text-text-primary'
               }`}
           >
             --all
@@ -144,8 +219,8 @@ export function Skills({ onOpenProject }: SkillsProps) {
               type="button"
               onClick={() => handleToggleDomain(d.id)}
               className={`cursor-pointer border-0 bg-transparent p-0 font-bold transition-colors focus:outline-none ${activeDomain === d.id
-                  ? 'text-accent'
-                  : 'text-text-muted hover:text-text-primary'
+                ? 'text-accent'
+                : 'text-text-muted hover:text-text-primary'
                 }`}
             >
               --{d.label.toLowerCase()}
@@ -193,9 +268,18 @@ export function Skills({ onOpenProject }: SkillsProps) {
             <InspectCard
               skill={selectedSkill}
               skillsById={graph.skillsById}
-              onSelectSkill={(id) => setSelectedSkillId(id)}
+              isFocused={inspectFocused}
+              focusedIndex={inspectIdx}
+              onFocusIndexChange={setInspectIdx}
+              onSelectSkill={(id) => {
+                setSelectedSkillId(id);
+                setInspectIdx(0);
+              }}
               onOpenProject={onOpenProject}
-              onClose={() => setSelectedSkillId(null)}
+              onClose={() => {
+                setSelectedSkillId(null);
+                setInspectFocused(false);
+              }}
             />
           </SkillGraph>
         </div>
