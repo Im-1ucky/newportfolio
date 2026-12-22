@@ -1,7 +1,6 @@
 1. SEO
 2. Hero
 3. About me
-4. Skills
-5. Experience
-6. Activities
-7. Certificates
+4. Experience
+5. Activities
+6. Certificates

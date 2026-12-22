@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { PROJECTS, Project, ProjectCategory } from '@/data/projects';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -29,9 +29,12 @@ export default function ProjectsSection({
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
+  const [showMoreFocused, setShowMoreFocused] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [mobileLimit, setMobileLimit] = useState<number>(4);
   const [desktopRowsLimit, setDesktopRowsLimit] = useState<number>(2);
+
+  const showMoreBtnRef = useRef<HTMLButtonElement | null>(null);
 
   // Filter projects based on activeTab
   const filteredProjects = useMemo(() => {
@@ -45,6 +48,21 @@ export default function ProjectsSection({
     );
   }, [activeTab]);
 
+  // Chunk filtered projects into rows of 3 for desktop flexbox
+  const rows = useMemo(() => {
+    const result: Project[][] = [];
+    for (let i = 0; i < filteredProjects.length; i += 3) {
+      result.push(filteredProjects.slice(i, i + 3));
+    }
+    return result;
+  }, [filteredProjects]);
+
+  const hasDesktopShowMore = activeTab === 'all' && rows.length > 2;
+  const visibleRows = hasDesktopShowMore ? rows.slice(0, desktopRowsLimit) : rows;
+  const visibleCount = hasDesktopShowMore
+    ? Math.min(desktopRowsLimit * 3, filteredProjects.length)
+    : filteredProjects.length;
+
   // Sync modal with URL search param ?project=<slug> via callback / initialization
   const projectSlugParam = searchParams.get('project');
   const activeSelectedProject = useMemo(() => {
@@ -55,13 +73,13 @@ export default function ProjectsSection({
     return null;
   }, [selectedProject, projectSlugParam]);
 
-  // Open modal & push ?project=<slug> without scrolling
+  // Open modal & replace ?project=<slug> without scrolling
   const handleOpenModal = useCallback(
     (project: Project) => {
       setSelectedProject(project);
       const params = new URLSearchParams(searchParams.toString());
       params.set('project', project.slug);
-      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
     [router, pathname, searchParams]
   );
@@ -70,6 +88,7 @@ export default function ProjectsSection({
   useEffect(() => {
     if (!externalProject) return;
     setActiveTab('all');
+    setShowMoreFocused(false);
     setSelectedProject(externalProject);
     const idx = PROJECTS.findIndex((p) => p.slug === externalProject.slug);
     if (idx !== -1) {
@@ -86,13 +105,48 @@ export default function ProjectsSection({
     const params = new URLSearchParams(searchParams.toString());
     params.delete('project');
     const queryStr = params.toString();
-    router.push(queryStr ? `${pathname}?${queryStr}` : pathname, { scroll: false });
+    router.replace(queryStr ? `${pathname}?${queryStr}` : pathname, { scroll: false });
   }, [router, pathname, searchParams]);
+
+  const toggleDesktopRows = useCallback(() => {
+    setDesktopRowsLimit((prev) => {
+      const expanding = prev < rows.length;
+      if (expanding) {
+        setShowMoreFocused(false);
+        setFocusedIdx(prev * 3);
+        return rows.length;
+      }
+      setShowMoreFocused(false);
+      setFocusedIdx(Math.max(0, Math.min(2 * 3, filteredProjects.length) - 3));
+      return 2;
+    });
+  }, [filteredProjects.length, rows.length]);
 
   // Keyboard Navigation (Vim: h/l left/right, j/k down/up, Tab/Shift+Tab filter, Enter, Esc)
   useKeyHandler(
     'projects',
     (e) => {
+      if (showMoreFocused) {
+        if (e.key === 'k' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          setShowMoreFocused(false);
+          setHoveredIdx(null);
+          setFocusedIdx(Math.max(0, visibleCount - 3));
+          return true;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleDesktopRows();
+          return true;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setShowMoreFocused(false);
+          return true;
+        }
+        return false;
+      }
+
       const cur = focusedIdx ?? hoveredIdx;
 
       if (e.key === 'Tab') {
@@ -102,18 +156,21 @@ export default function ProjectsSection({
         const nextTab =
           FILTER_TABS[(currentIdx + step + FILTER_TABS.length) % FILTER_TABS.length];
         setActiveTab(nextTab);
+        setShowMoreFocused(false);
         setFocusedIdx(0);
         setHoveredIdx(null);
         return true;
       }
       if (e.key === 'l' || e.key === 'ArrowRight') {
         e.preventDefault();
+        setShowMoreFocused(false);
         setHoveredIdx(null);
-        setFocusedIdx(cur === null ? 0 : Math.min(cur + 1, filteredProjects.length - 1));
+        setFocusedIdx(cur === null ? 0 : Math.min(cur + 1, visibleCount - 1));
         return true;
       }
       if (e.key === 'h' || e.key === 'ArrowLeft') {
         e.preventDefault();
+        setShowMoreFocused(false);
         setHoveredIdx(null);
         setFocusedIdx(cur === null ? 0 : Math.max(cur - 1, 0));
         return true;
@@ -121,11 +178,27 @@ export default function ProjectsSection({
       if (e.key === 'j' || e.key === 'ArrowDown') {
         e.preventDefault();
         setHoveredIdx(null);
-        setFocusedIdx(cur === null ? 0 : cur + 3 < filteredProjects.length ? cur + 3 : cur);
+        if (cur === null) {
+          setShowMoreFocused(false);
+          setFocusedIdx(0);
+          return true;
+        }
+        const next = cur + 3;
+        if (next < visibleCount) {
+          setShowMoreFocused(false);
+          setFocusedIdx(next);
+        } else if (hasDesktopShowMore) {
+          setFocusedIdx(null);
+          setShowMoreFocused(true);
+          showMoreBtnRef.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+        } else {
+          setFocusedIdx(cur);
+        }
         return true;
       }
       if (e.key === 'k' || e.key === 'ArrowUp') {
         e.preventDefault();
+        setShowMoreFocused(false);
         setHoveredIdx(null);
         setFocusedIdx(cur === null ? 0 : cur - 3 >= 0 ? cur - 3 : cur);
         return true;
@@ -141,17 +214,6 @@ export default function ProjectsSection({
     activeSelectedProject === null
   );
 
-  // Chunk filtered projects into rows of 3 for desktop flexbox
-  const rows = useMemo(() => {
-    const result: Project[][] = [];
-    for (let i = 0; i < filteredProjects.length; i += 3) {
-      result.push(filteredProjects.slice(i, i + 3));
-    }
-    return result;
-  }, [filteredProjects]);
-
-  const visibleRows = activeTab === 'all' ? rows.slice(0, desktopRowsLimit) : rows;
-
   return (
     <section id="projects" className="section-container">
       {/* Outer wrapper: match mobile vertical spacing to card gap */}
@@ -163,6 +225,7 @@ export default function ProjectsSection({
               value={activeTab}
               onChange={(e) => {
                 setActiveTab(e.target.value as FilterTab);
+                setShowMoreFocused(false);
                 setFocusedIdx(0);
                 setHoveredIdx(null);
               }}
@@ -184,6 +247,7 @@ export default function ProjectsSection({
                 type="button"
                 onClick={() => {
                   setActiveTab(tab);
+                  setShowMoreFocused(false);
                   setFocusedIdx(0);
                   setHoveredIdx(null);
                 }}
@@ -199,7 +263,10 @@ export default function ProjectsSection({
         </SectionHeader>
 
         {/* Desktop Layout: Flexbox Expanding Rows */}
-        <div className="hidden lg:block space-y-3" onMouseLeave={() => setHoveredIdx(null)}>
+        <div
+          className="hidden lg:block space-y-3"
+          onMouseLeave={() => setHoveredIdx(null)}
+        >
           {visibleRows.map((_, rowIndex) => (
             <ProjectRow
               key={`${activeTab}-${rowIndex}`}
@@ -208,6 +275,7 @@ export default function ProjectsSection({
               hoveredIndex={hoveredIdx}
               focusedIndex={focusedIdx}
               onHoverCard={(idx) => {
+                setShowMoreFocused(false);
                 setHoveredIdx(idx);
                 setFocusedIdx(null);
               }}
@@ -216,13 +284,15 @@ export default function ProjectsSection({
             />
           ))}
 
-          {activeTab === 'all' && rows.length > 2 && (
+          {hasDesktopShowMore && (
             <button
+              ref={showMoreBtnRef}
               type="button"
-              onClick={() =>
-                setDesktopRowsLimit((prev) => (prev < rows.length ? rows.length : 2))
-              }
-              className="w-full rounded-md border border-bg-surface bg-bg-boot px-4 py-2 text-sm font-mono text-accent transition-colors hover:border-accent cursor-pointer"
+              onClick={toggleDesktopRows}
+              className={`w-full rounded-md border bg-bg-boot px-4 py-2 text-sm font-mono text-accent transition-colors cursor-pointer ${showMoreFocused
+                  ? 'border-accent bg-accent/10 ring-1 ring-accent/50'
+                  : 'border-bg-surface hover:border-accent'
+                }`}
             >
               {desktopRowsLimit < rows.length
                 ? `[ show ${filteredProjects.length - desktopRowsLimit * 3} more projects ]`
