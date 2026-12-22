@@ -11,6 +11,8 @@ import ProjectModal from './ProjectModal';
 
 type FilterTab = 'all' | ProjectCategory;
 
+const FILTER_TABS: FilterTab[] = ['all', 'fullstack', 'systems', 'android'];
+
 export default function ProjectsSection() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -65,12 +67,23 @@ export default function ProjectsSection() {
     router.push(queryStr ? `${pathname}?${queryStr}` : pathname, { scroll: false });
   }, [router, pathname, searchParams]);
 
-  // Keyboard Navigation (Vim: h/l left/right, j/k down/up, Enter, Esc)
+  // Keyboard Navigation (Vim: h/l left/right, j/k down/up, Tab/Shift+Tab filter, Enter, Esc)
   useKeyHandler(
     'projects',
     (e) => {
       const cur = focusedIdx ?? hoveredIdx;
 
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const step = e.shiftKey ? -1 : 1;
+        const currentIdx = FILTER_TABS.indexOf(activeTab);
+        const nextTab =
+          FILTER_TABS[(currentIdx + step + FILTER_TABS.length) % FILTER_TABS.length];
+        setActiveTab(nextTab);
+        setFocusedIdx(0);
+        setHoveredIdx(null);
+        return true;
+      }
       if (e.key === 'l' || e.key === 'ArrowRight') {
         e.preventDefault();
         setHoveredIdx(null);
@@ -143,7 +156,7 @@ export default function ProjectsSection() {
 
           {/* Desktop filter tabs (md+) */}
           <div className="hidden flex-wrap items-center gap-5 md:flex">
-            {(['all', 'fullstack', 'systems', 'android'] as const).map((tab) => (
+            {FILTER_TABS.map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -153,8 +166,8 @@ export default function ProjectsSection() {
                   setHoveredIdx(null);
                 }}
                 className={`cursor-pointer border-0 bg-transparent p-0 font-mono text-[16px] font-bold transition-colors focus:outline-none ${activeTab === tab
-                  ? 'text-accent'
-                  : 'text-text-muted hover:text-text-primary'
+                    ? 'text-accent'
+                    : 'text-text-muted hover:text-text-primary'
                   }`}
               >
                 --{tab}

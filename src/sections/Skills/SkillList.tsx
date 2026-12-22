@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { SKILL_DOMAINS, type SkillDomainId } from '@/data/skills';
 import type { EnrichedSkill } from '@/lib/skillGraph';
 import { SkillIcon } from './SkillIcon';
@@ -19,6 +20,14 @@ export function SkillList({
   onSelectSkill,
   onHoverSkill,
 }: SkillListProps) {
+  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    if (!selectedSkillId) return;
+    const el = itemRefs.current[selectedSkillId];
+    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedSkillId]);
+
   const visibleDomains =
     activeDomain === 'all'
       ? SKILL_DOMAINS
@@ -47,6 +56,9 @@ export function SkillList({
                 return (
                   <button
                     key={skill.id}
+                    ref={(el) => {
+                      itemRefs.current[skill.id] = el;
+                    }}
                     type="button"
                     onClick={() => onSelectSkill(skill.id)}
                     onMouseEnter={() => onHoverSkill(skill.id)}

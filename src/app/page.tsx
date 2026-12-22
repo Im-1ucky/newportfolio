@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import BootLoader from '@/components/Loader/BootLoader';
 import IdleScreen from '@/components/Loader/IdleScreensaver';
 import Navbar from '@/components/Navbar/Navbar';
-import ProjectsSection from '@/sections/Projects/Projects';
+import Projects from '@/sections/Projects/Projects';
 import { Skills } from '@/sections/Skills/Skills';
 import Contact from '@/sections/Contact/Contact';
 import Footer from '@/components/Footer';
@@ -23,10 +23,10 @@ export default function HomePage() {
             </div>
           }
         >
-          <ProjectsSection />
+          <Projects />
         </Suspense>
 
-        <Contact />
+        {/*<Contact />*/}
 
         <Footer />
       </main>
