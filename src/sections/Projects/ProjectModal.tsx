@@ -175,6 +175,13 @@ export default function ProjectModal({
   if (!current) return null;
 
   const isVideo = /\.(mp4|webm|ogg)$/i.test(activeImage);
+  const hasActionLinks = Boolean(
+    current.links.live ||
+    current.links.github ||
+    current.links.docs ||
+    current.links.pr ||
+    current.links.apk
+  );
 
   return (
     <div
@@ -380,7 +387,7 @@ export default function ProjectModal({
                 </div>
               )}
 
-              {/* Title (left) + Status/Year/Category (right) + overview */}
+              {/* Title + Status + Actions + Description + Stack + Highlights */}
               <div className="rounded-md border border-bg-surface bg-bg-boot/70 p-4 sm:p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-lg sm:text-xl font-bold text-text-primary tracking-tight">
@@ -399,12 +406,80 @@ export default function ProjectModal({
                   </div>
                 </div>
 
+                {/* Action buttons right under title for fast skimming */}
+                {hasActionLinks && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {current.links.live && (
+                      <a
+                        href={current.links.live}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-md inline-flex items-center gap-2 bg-accent text-bg-boot px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-accent-bright transition-colors"
+                      >
+                        <span>LIVE DEMO ↗</span>
+                      </a>
+                    )}
+                    {current.links.github && (
+                      <a
+                        href={current.links.github}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-md inline-flex items-center gap-2 border border-bg-surface bg-bg-surface/60 text-text-primary px-4 py-2 text-xs font-bold uppercase tracking-wider hover:border-accent hover:text-accent transition-colors"
+                      >
+                        <span>SOURCE CODE</span>
+                      </a>
+                    )}
+                    {current.links.docs && (
+                      <a
+                        href={current.links.docs}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-md inline-flex items-center gap-2 bg-accent text-bg-boot px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-accent-bright transition-colors"
+                      >
+                        <span>DOCS ↗</span>
+                      </a>
+                    )}
+                    {current.links.pr && (
+                      <a
+                        href={current.links.pr}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-md inline-flex items-center gap-2 bg-released text-bg-boot px-4 py-2 text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
+                      >
+                        <span>PR ↗</span>
+                      </a>
+                    )}
+                    {current.links.apk && (
+                      <a
+                        href={current.links.apk}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-md inline-flex items-center gap-2 bg-released text-bg-boot px-4 py-2 text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
+                      >
+                        <span>APK ↗</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+
                 <p className="text-sm sm:text-[15px] text-text-muted leading-relaxed">
                   {current.description || current.tagline}
                 </p>
 
+                {/* Muted tech stack pills right below description for quick glance */}
+                <div className="flex flex-wrap gap-1.5">
+                  {current.stack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="rounded-md border border-bg-surface bg-bg-surface/35 px-2.5 py-1 text-[11px] sm:text-xs font-medium text-text-muted"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+
                 {current.highlights?.length > 0 && (
-                  <div className="pt-1 space-y-2">
+                  <div className="space-y-2">
                     <div className="text-xs font-semibold uppercase tracking-wider text-text-muted">
                       // HIGHLIGHTS
                     </div>
@@ -417,62 +492,6 @@ export default function ProjectModal({
                       ))}
                     </ul>
                   </div>
-                )}
-
-                {/* Tech stack pills */}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {current.stack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded-md border border-bg-surface bg-bg-surface/50 px-3 py-1.5 text-xs sm:text-[13px] font-medium text-text-primary"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Bottom action bar */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {current.links.live && (
-                  <a
-                    href={current.links.live}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-md inline-flex items-center gap-2 bg-accent text-bg-boot px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-accent-bright transition-colors"
-                  >
-                    <span>LIVE DEMO ↗</span>
-                  </a>
-                )}
-                {current.links.github && (
-                  <a
-                    href={current.links.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-md inline-flex items-center gap-2 border border-bg-surface bg-bg-surface/60 text-text-primary px-4 py-2 text-xs font-bold uppercase tracking-wider hover:border-accent hover:text-accent transition-colors"
-                  >
-                    <span>SOURCE CODE</span>
-                  </a>
-                )}
-                {current.links.apk && (
-                  <a
-                    href={current.links.apk}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-md inline-flex items-center gap-2 border border-released/50 bg-released/10 text-released px-4 py-2 text-xs font-bold uppercase tracking-wider hover:bg-released/20 transition-colors"
-                  >
-                    <span>APK ↗</span>
-                  </a>
-                )}
-                {current.links.pr && (
-                  <a
-                    href={current.links.pr}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-md inline-flex items-center gap-2 border border-bg-surface bg-bg-surface/40 text-text-primary px-4 py-2 text-xs font-bold uppercase tracking-wider hover:border-accent hover:text-accent transition-colors"
-                  >
-                    <span>PR ↗</span>
-                  </a>
                 )}
               </div>
             </div>

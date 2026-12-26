@@ -18,7 +18,6 @@ export function PortfolioSections() {
       const params = new URLSearchParams(searchParams.toString());
       params.set('project', project.slug);
       router.push(`${pathname}?${params.toString()}`, { scroll: false });
-      // document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
     },
     [pathname, router, searchParams]
   );

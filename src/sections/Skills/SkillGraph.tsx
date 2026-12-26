@@ -213,9 +213,12 @@ export function SkillGraph({
     if (!svg) return;
 
     const onWheel = (e: WheelEvent) => {
+      // Let normal trackpad/mouse scrolling pass through to the page.
+      // Trackpad pinch sets ctrlKey; allow zoom only for pinch (or Ctrl/Cmd + wheel).
+      if (!e.ctrlKey && !e.metaKey) return;
+
       e.preventDefault();
-      const sensitivity = e.ctrlKey ? 0.015 : 0.002;
-      const factor = Math.exp(-e.deltaY * sensitivity);
+      const factor = Math.exp(-e.deltaY * 0.012);
       const cursor = toSvgPoint(e.clientX, e.clientY, svg);
 
       setView((prev) => {

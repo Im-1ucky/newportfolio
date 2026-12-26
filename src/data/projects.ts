@@ -29,6 +29,7 @@ export interface Project {
     apk?: string;
     github?: string;
     pr?: string;
+    docs?: string;
   };
 }
 
@@ -208,7 +209,7 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'linux-server',
-    title: 'Headless Linux-Server',
+    title: 'Headless Linux Server',
     tagline: 'Headless 24/7 Linux server with zero-trust WireGuard networking and cron-scheduled Go automation.',
     category: 'systems',
     priority: 3,
@@ -220,12 +221,13 @@ export const PROJECTS: Project[] = [
       'Architected a split compute pipeline: a Go + SQLite service scheduled via cron for concurrent JSON API polling and alerts, offloading heavy workloads to my workstation.',
       'Capable of self-hosting lightweight sites, dashboards and APIs locally or publicly via reverse tunneling without router port forwarding.',
     ],
-    description: 'Started as an open-source contribution documenting persistent wireless ADB access and firmware-level receiver behaviour on constrained ARM hardware, then evolved into an always-on, low-power headless micro-server. Engineered around the absence of root access, Docker and swap memory, it supports lightweight web hosting and scheduled Go microservices over a zero-trust Tailscale mesh with persistent state stored in SQLite.',
+    description: 'Started as an open-source contribution documenting persistent wireless ADB access and firmware-level receiver behaviour on constrained ARM hardware, then evolved into an always-on, low-power headless micro-server. Engineered around the absence of root access, Docker and swap memory, it supports lightweight web hosting and scheduled Go microservices over a zero-trust Tailscale (WireGuard) mesh with persistent state stored in SQLite.',
     thumbnail: '',
     gallery: [],
     links: {
-      github: 'https://github.com/Im-1ucky/Micro-server/blob/main/README.md',
-      pr: ''
+      github: 'https://github.com/Im-1ucky/Micro-Server/blob/main/README.md',
+      docs: 'https://github.com/naviyanka/EnableGreyedADB/tree/master/skyworth-hy0001',
+      pr: 'https://github.com/naviyanka/EnableGreyedADB/pull/23'
     }
   }
 ];

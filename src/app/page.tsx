@@ -17,7 +17,7 @@ export default function HomePage() {
         >
           <PortfolioSections />
         </Suspense>
-        <Footer />
+        {/*<Footer />*/}
       </main>
     </>
   );
